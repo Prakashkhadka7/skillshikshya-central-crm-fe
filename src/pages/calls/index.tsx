@@ -8,7 +8,8 @@ import { useRole } from "@/context/role";
 import { useCalls } from "@/hooks/use-calls";
 import { apiFilters } from "@/lib/call-filters";
 import { LogCallDialog } from "@/pages/leads/components/log-call-dialog";
-import type { CallsListParams } from "@/types/calls-api";
+import type { ApiCall, CallsListParams } from "@/types/calls-api";
+import { CallDetailSheet } from "./call-detail-sheet";
 import { CallFiltersBar } from "./call-filters-bar";
 import { CallsSummaryCards } from "./calls-summary";
 import { CallsTable } from "./calls-table";
@@ -20,6 +21,8 @@ const PAGE_SIZE = 20;
 export default function CallsPage() {
   const { can } = useRole();
   const [adding, setAdding] = useState(false);
+  const [openCall, setOpenCall] = useState<ApiCall | null>(null);
+  const [panelOpen, setPanelOpen] = useState(false);
   const { view, change, clearFilters, searchText, setSearchText } = useCallView();
 
   const filters = useMemo(() => apiFilters(view), [view]);
@@ -52,6 +55,7 @@ export default function CallsPage() {
       </div>
 
       <LogCallDialog open={adding} onClose={() => setAdding(false)} pickLead />
+      <CallDetailSheet call={openCall} open={panelOpen} onClose={() => setPanelOpen(false)} />
 
       <CallsSummaryCards filters={filters} />
 
@@ -76,6 +80,10 @@ export default function CallsPage() {
               empty={filtered ? "No calls match these filters." : "No calls yet. Calls you log will show here."}
               sort={view.sort}
               onSort={(sort) => change({ sort })}
+              onOpen={(call) => {
+                setOpenCall(call);
+                setPanelOpen(true);
+              }}
             />
             {count > 0 && (
               <ListPager

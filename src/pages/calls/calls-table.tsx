@@ -1,4 +1,4 @@
-import { MessageCircle, PhoneCall, PhoneIncoming, PhoneOutgoing, PlayCircle } from "lucide-react";
+import { PhoneCall } from "lucide-react";
 import { Link } from "react-router-dom";
 import { SortHead } from "@/components/sort-head";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -6,58 +6,30 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { formatDateTime, formatPhone } from "@/lib/leads-format";
 import { cn } from "@/lib/utils";
 import { OutcomeBadge } from "@/pages/leads/components/lead-badges";
-import { CallRecordingPlayer } from "@/pages/leads/components/voice-notes";
-import type { ApiCall, CallDirection, CallOrdering, CallSortKey } from "@/types/calls-api";
+import type { ApiCall, CallOrdering, CallSortKey } from "@/types/calls-api";
+import { Direction, Recording } from "./call-parts";
 
 const COLUMNS = 8;
 
-const DIRECTIONS: Record<CallDirection, { label: string; icon: typeof PhoneCall; tone: string }> = {
-  outbound: { label: "Outbound", icon: PhoneOutgoing, tone: "text-brand" },
-  inbound: { label: "Inbound", icon: PhoneIncoming, tone: "text-emerald-600" },
-  whatsapp: { label: "WhatsApp", icon: MessageCircle, tone: "text-emerald-600" },
-};
-
-function Direction({ direction }: { direction: CallDirection }) {
-  const { label, icon: Icon, tone } = DIRECTIONS[direction];
+/** A click anywhere opens the call, except on the lead and the recording, which have their own. */
+function CallRow({ call, onOpen }: { call: ApiCall; onOpen: (call: ApiCall) => void }) {
   return (
-    <span className="inline-flex items-center gap-1.5">
-      <Icon className={cn("size-4", tone)} />
-      {label}
-    </span>
-  );
-}
-
-/** A player for an uploaded recording, a link for one kept elsewhere. */
-function Recording({ call }: { call: ApiCall }) {
-  if (!call.recording && !call.recording_url) return "—";
-  return (
-    <span className="inline-flex items-center gap-2">
-      {call.recording && (
-        <CallRecordingPlayer leadId={call.lead} callId={call.id} seconds={call.recording.duration_seconds} />
-      )}
-      {call.recording_url && (
-        <a
-          href={call.recording_url}
-          target="_blank"
-          rel="noreferrer"
-          className="text-brand inline-flex items-center gap-1 hover:underline"
-        >
-          <PlayCircle className="size-4" /> Listen
-        </a>
-      )}
-    </span>
-  );
-}
-
-function CallRow({ call }: { call: ApiCall }) {
-  return (
-    <TableRow>
-      <TableCell className="pl-6 whitespace-nowrap">{formatDateTime(call.call_timestamp)}</TableCell>
+    <TableRow className="cursor-pointer" onClick={() => onOpen(call)}>
+      <TableCell className="pl-6 whitespace-nowrap">
+        {/* A button, so the keyboard can open the call too. Its click reaches the row. */}
+        <button type="button" className="cursor-pointer hover:underline" aria-haspopup="dialog">
+          {formatDateTime(call.call_timestamp)}
+        </button>
+      </TableCell>
       <TableCell className="whitespace-nowrap">
         <Direction direction={call.direction} />
       </TableCell>
       <TableCell>
-        <Link to={`/leads/${call.lead}`} className="font-semibold hover:underline">
+        <Link
+          to={`/leads/${call.lead}`}
+          className="font-semibold hover:underline"
+          onClick={(e) => e.stopPropagation()}
+        >
           {call.lead_name}
         </Link>
         {call.lead_reference_number && (
@@ -70,7 +42,7 @@ function CallRow({ call }: { call: ApiCall }) {
       <TableCell className="whitespace-nowrap">{call.created_by_name ?? "—"}</TableCell>
       <TableCell className="tabular-nums">{call.duration_formatted}</TableCell>
       <TableCell>{call.outcome ? <OutcomeBadge outcome={call.outcome} /> : "—"}</TableCell>
-      <TableCell className="pr-6 whitespace-nowrap">
+      <TableCell className="pr-6 whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
         <Recording call={call} />
       </TableCell>
     </TableRow>
@@ -84,6 +56,7 @@ export function CallsTable({
   empty,
   sort,
   onSort,
+  onOpen,
 }: {
   calls: ApiCall[];
   loading: boolean;
@@ -93,6 +66,7 @@ export function CallsTable({
   empty: React.ReactNode;
   sort: CallOrdering;
   onSort: (sort: CallOrdering) => void;
+  onOpen: (call: ApiCall) => void;
 }) {
   const sorted = { key: sort.replace("-", "") as CallSortKey, desc: sort.startsWith("-") };
   // A newly picked column starts with its newest or longest calls.
@@ -130,7 +104,7 @@ export function CallsTable({
           </TableRow>
         )}
         {calls.map((call) => (
-          <CallRow key={call.id} call={call} />
+          <CallRow key={call.id} call={call} onOpen={onOpen} />
         ))}
       </TableBody>
     </Table>
