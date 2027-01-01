@@ -8,7 +8,7 @@ import type { ApiCall, CallDirection } from "@/types/calls-api";
 const DIRECTIONS: Record<CallDirection, { label: string; icon: LucideIcon; tone: string }> = {
   outbound: { label: "Outbound", icon: PhoneOutgoing, tone: "text-brand" },
   inbound: { label: "Inbound", icon: PhoneIncoming, tone: "text-emerald-600" },
-  whatsapp: { label: "WhatsApp", icon: MessageCircle, tone: "text-emerald-600" },
+  whatsapp: { label: "WhatsApp call", icon: MessageCircle, tone: "text-emerald-600" },
 };
 
 export function Direction({ direction }: { direction: CallDirection }) {

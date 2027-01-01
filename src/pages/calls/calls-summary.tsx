@@ -29,7 +29,7 @@ function Kpi({ label, value, sub }: { label: string; value?: string | number; su
   return (
     <Card className="gap-2 py-5">
       <CardHeader>
-        <CardDescription className="text-sm text-neutral-500">{label}</CardDescription>
+        <CardDescription>{label}</CardDescription>
       </CardHeader>
       <CardContent>
         {value === undefined ? (

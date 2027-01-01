@@ -59,7 +59,7 @@ export function CallFiltersBar({
           <SelectItem value={ANY}>All directions</SelectItem>
           <SelectItem value="outbound">Outbound</SelectItem>
           <SelectItem value="inbound">Inbound</SelectItem>
-          <SelectItem value="whatsapp">WhatsApp</SelectItem>
+          <SelectItem value="whatsapp">WhatsApp call</SelectItem>
         </SelectContent>
       </Select>
       <Select value={view.outcome || ANY} onValueChange={(v) => onChange({ outcome: fromAny(v) })}>

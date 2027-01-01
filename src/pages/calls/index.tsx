@@ -6,7 +6,7 @@ import { ErrorState } from "@/components/states/error-state";
 import { Button } from "@/components/ui/button";
 import { useRole } from "@/context/role";
 import { useCalls } from "@/hooks/use-calls";
-import { apiFilters } from "@/lib/call-filters";
+import { apiFilters, type CallView } from "@/lib/call-filters";
 import { LogCallDialog } from "@/pages/leads/components/log-call-dialog";
 import type { ApiCall, CallsListParams } from "@/types/calls-api";
 import { CallDetailSheet } from "./call-detail-sheet";
@@ -17,6 +17,11 @@ import { ExportCallsButton } from "./export-calls-button";
 import { useCallView } from "./use-call-view";
 
 const PAGE_SIZE = 20;
+
+function emptyText(view: CallView, filtered: boolean) {
+  if (view.from && view.to && view.from > view.to) return "The From date is after the To date.";
+  return filtered ? "No calls match these filters." : "No calls yet. Calls you log will show here.";
+}
 
 export default function CallsPage() {
   const { can } = useRole();
@@ -77,7 +82,7 @@ export default function CallsPage() {
               calls={calls}
               loading={list.isLoading || pageGone}
               stale={list.isPlaceholderData}
-              empty={filtered ? "No calls match these filters." : "No calls yet. Calls you log will show here."}
+              empty={emptyText(view, filtered)}
               sort={view.sort}
               onSort={(sort) => change({ sort })}
               onOpen={(call) => {
