@@ -281,6 +281,10 @@ export interface ApiLeadCall {
   caller_name?: string;
   phone_number: string | null;
   duration_seconds: number | null;
+  /** Write only: the length as typed, e.g. "4:19"; the server turns it into duration_seconds. */
+  duration_input?: string;
+  /** In the reply to a new call: the caller's call minutes left; null for a WhatsApp call, which uses none. */
+  remaining_seconds?: number | null;
   /** The status picked as the outcome, by name (older calls: a code like no_answer). */
   outcome: string | null;
   /** Write only: the lead status picked as the outcome; it becomes the lead's status. */
