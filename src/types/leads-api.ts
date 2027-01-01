@@ -276,8 +276,8 @@ export interface ApiLeadCall {
   lead: number;
   call_timestamp: string;
   direction: ApiCallDirection;
-  /** User FK id of who made the call (backend requires it). */
-  caller: number | string | null;
+  /** The name of who made the call (the backend requires it). */
+  caller: string | null;
   caller_name?: string;
   phone_number: string | null;
   duration_seconds: number | null;

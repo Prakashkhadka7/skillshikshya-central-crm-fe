@@ -79,7 +79,7 @@ export function useLogCall(lead: { apiId?: number; primaryPhone?: string | null 
     try {
       saved = await addCall.mutateAsync({
         call_timestamp: call.callDate ? followUpIso(call.callDate, call.callTime || "12:00") : new Date().toISOString(),
-        caller: user?.id ?? null,
+        caller: user?.name || user?.email || null,
         direction: call.direction,
         action: call.action,
         status: call.outcome ? Number(call.outcome) : null,
