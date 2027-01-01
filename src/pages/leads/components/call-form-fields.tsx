@@ -52,13 +52,12 @@ export function DurationField({
   const ownId = useId();
   const id = givenId ?? ownId;
   const seconds = parseCallTime(value);
-  const problem = error ?? (seconds == null ? "Enter minutes and seconds, e.g. 4:19" : undefined);
+  const problem = error ?? (seconds == null ? "Enter minutes and seconds, e.g. 4:19, up to 24 hours" : undefined);
   return (
     <div className="grid gap-2">
       <Label htmlFor={id}>{label}</Label>
       <Input
         id={id}
-        inputMode="decimal"
         autoComplete="off"
         placeholder="MM:SS, e.g. 4:19"
         value={value}

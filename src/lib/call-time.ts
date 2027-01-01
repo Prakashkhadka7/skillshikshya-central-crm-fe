@@ -4,9 +4,10 @@ const CLOCK = /^(?:(\d+):)?(\d+):(\d+)$/; // 4:19 or 1:02:30
 const DOTTED = /^(\d+)\.(\d*)$/; // 4.19
 const SUFFIXED = /^(\d*)\s*m\s*(\d+)\s*s$/; // 4m19s
 const PLAIN_SECONDS = /^\d+$/; // 259
+const MAX_SECONDS = 24 * 60 * 60;
 
 /**
- * A call's length as typed, in seconds; 0 when empty, null when it can't be read.
+ * A call's length as typed, in seconds; 0 when empty, null when it can't be read or is over 24 hours.
  * Mirrors parse_duration_to_seconds in the backend (apps/callminutes/utils.py),
  * which decides what is charged, so the preview always shows what will be saved:
  *   "4:19", "4.19", "4m19s" and "259" → 259, "1:02:30" → 3750.
@@ -14,6 +15,11 @@ const PLAIN_SECONDS = /^\d+$/; // 259
  *   "7:89" → 509: seconds over 59 carry into the minutes.
  */
 export function parseCallTime(text: string): number | null {
+  const seconds = readCallTime(text);
+  return seconds != null && seconds <= MAX_SECONDS ? seconds : null;
+}
+
+function readCallTime(text: string): number | null {
   const typed = text.trim().toLowerCase();
   if (!typed) return 0;
 

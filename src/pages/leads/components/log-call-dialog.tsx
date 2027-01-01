@@ -310,7 +310,7 @@ function LogCallForm({
             <div className="grid grid-cols-2 gap-4">
               <div className="grid gap-2">
                 <Label required>Date</Label>
-                <Input type="date" value={call.callDate ?? ""} onChange={(e) => set("callDate", e.target.value)} />
+                <Input type="date" max={now.date} value={call.callDate ?? ""} onChange={(e) => set("callDate", e.target.value)} />
               </div>
               <div className="grid gap-2">
                 <Label>Time</Label>
