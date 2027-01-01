@@ -12,6 +12,7 @@ import type { CallsListParams } from "@/types/calls-api";
 import { CallFiltersBar } from "./call-filters-bar";
 import { CallsSummaryCards } from "./calls-summary";
 import { CallsTable } from "./calls-table";
+import { ExportCallsButton } from "./export-calls-button";
 import { useCallView } from "./use-call-view";
 
 const PAGE_SIZE = 20;
@@ -41,6 +42,7 @@ export default function CallsPage() {
           <h1 className="text-2xl leading-8 font-semibold tracking-[-0.48px]">Calls</h1>
         </div>
         <div className="flex flex-wrap items-center gap-2">
+          {can("leads.export") && <ExportCallsButton params={listed} disabled={count === 0} />}
           {can("leads.log_activity") && (
             <Button aria-keyshortcuts="N" variant="brand" onClick={() => setAdding(true)}>
               <Plus /> Add call
