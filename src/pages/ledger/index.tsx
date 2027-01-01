@@ -1,4 +1,4 @@
-import { ChevronLeft, ChevronRight, Download, PhoneCall, Repeat, Search } from "lucide-react";
+import { ChevronLeft, ChevronRight, Download, MoreHorizontal, PencilLine, PhoneCall, Repeat, Search } from "lucide-react";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
@@ -6,6 +6,12 @@ import { Chip } from "@/components/chips";
 import { CopyText } from "@/components/copy-text";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -20,6 +26,7 @@ import { FilterSelect } from "@/pages/leads/components/lead-filters";
 import { LeadActionDialogs, type LeadAction, type LeadActionTarget } from "@/pages/leads/components/lead-action-dialogs";
 import { LeadSidePanel } from "@/pages/leads/components/lead-side-panel";
 import { leadsService } from "@/services/leads.service";
+import { LedgerEditDialog } from "./ledger-edit-dialog";
 import { LedgerRepeatDialog } from "./ledger-repeat-dialog";
 import type { ApiLedgerLead, ApiLedgerOption, LedgerParams } from "@/types/leads-api";
 
@@ -96,8 +103,10 @@ export default function LedgerPage() {
   const canLog = can("leads.log_activity");
   // Ledger › Repeat batch needs the same rights as Enroll.
   const canRepeat = can("enrollment.create") && can("enrollment.manage");
-  const hasActions = canLog || (canRepeat && rows.some((r) => r.can_repeat));
+  const canEdit = can("leads.edit");
+  const hasActions = canEdit || canLog || (canRepeat && rows.some((r) => r.can_repeat));
   const [repeating, setRepeating] = useState<ApiLedgerLead | null>(null);
+  const [editing, setEditing] = useState<ApiLedgerLead | null>(null);
   const [exporting, setExporting] = useState(false);
 
   /** Downloads what the filters and search show, as Excel. */
@@ -246,7 +255,7 @@ export default function LedgerPage() {
                 <TableHead>Call status</TableHead>
                 <TableHead>Remarks</TableHead>
                 <TableHead>Enrollment</TableHead>
-                {hasActions && <TableHead className="w-0" />}
+                {hasActions && <TableHead className="w-16 text-right">Action</TableHead>}
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -313,30 +322,36 @@ export default function LedgerPage() {
                     )}
                     {hasActions && (
                       <TableCell onClick={(e) => e.stopPropagation()}>
-                        <div className="flex items-center justify-end gap-1.5">
-                          {canRepeat && lead.can_repeat && (
-                            <Button
-                              size="sm"
-                              variant="outline"
-                              className="h-8 whitespace-nowrap"
-                              title="Enrolled before the CRM: repeat a batch for free"
-                              onClick={() => setRepeating(lead)}
-                            >
-                              <Repeat /> Repeat batch
-                            </Button>
-                          )}
-                          {canLog && (
-                            <Button
-                              size="icon"
-                              variant="outline"
-                              className="size-8"
-                              title="Log call"
-                              aria-label={`Log call with ${lead.full_name}`}
-                              onClick={() => act("log_call", target(lead))}
-                            >
-                              <PhoneCall />
-                            </Button>
-                          )}
+                        <div className="flex justify-end">
+                          <DropdownMenu>
+                            <DropdownMenuTrigger asChild>
+                              <Button
+                                variant="ghost"
+                                size="icon"
+                                className="text-muted-foreground size-8 rounded-full"
+                                aria-label={`Actions for ${lead.full_name || "lead"}`}
+                              >
+                                <MoreHorizontal />
+                              </Button>
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent align="end">
+                              {canEdit && (
+                                <DropdownMenuItem onSelect={() => setEditing(lead)}>
+                                  <PencilLine /> Edit
+                                </DropdownMenuItem>
+                              )}
+                              {canRepeat && lead.can_repeat && (
+                                <DropdownMenuItem onSelect={() => setRepeating(lead)}>
+                                  <Repeat /> Repeat batch
+                                </DropdownMenuItem>
+                              )}
+                              {canLog && (
+                                <DropdownMenuItem onSelect={() => act("log_call", target(lead))}>
+                                  <PhoneCall /> Log call
+                                </DropdownMenuItem>
+                              )}
+                            </DropdownMenuContent>
+                          </DropdownMenu>
                         </div>
                       </TableCell>
                     )}
@@ -395,6 +410,7 @@ export default function LedgerPage() {
       />
 
       <LedgerRepeatDialog lead={repeating} onClose={() => setRepeating(null)} />
+      <LedgerEditDialog lead={editing} onClose={() => setEditing(null)} />
 
       <LeadActionDialogs
         action={action}

@@ -127,6 +127,9 @@ export interface Activity {
   followUpAt?: string;
   /** Calls only — the agreed next step after this touchpoint. */
   nextAction?: string;
+  /** Calls only — logged on a refund case: its id, and who was called. */
+  refundCaseId?: number;
+  refundContact?: "student" | "parent" | "other";
 }
 
 export interface FollowUp {

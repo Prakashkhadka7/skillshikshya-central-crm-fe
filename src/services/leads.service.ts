@@ -47,6 +47,7 @@ import type {
   ApiCourseCheck,
   ApiLedgerRepeatBody,
   ApiRepeatBody,
+  ApiLeadSheetRowBody,
 } from "@/types/leads-api";
 import type { JoinType } from "@/types";
 import type { ApiInvoice } from "@/types/invoices";
@@ -177,6 +178,14 @@ export const leadsService = {
   },
   async ledgerOptions() {
     const { data } = await api.get<ApiLedgerOptions>("/leads/ledger-options/");
+    return data;
+  },
+  /**
+   * Change a row from the old sheet (course, call status, remarks, enrollment).
+   * PATCH /leads/{lead}/sheet-rows/{row}/ with only the changed fields; needs lead.change_lead.
+   */
+  async updateSheetRow(leadId: number, rowId: number, body: ApiLeadSheetRowBody) {
+    const { data } = await api.patch<ApiLeadSheetRow>(`/leads/${leadId}/sheet-rows/${rowId}/`, body);
     return data;
   },
   /** The lead's rows from the old sheet, newest first. */

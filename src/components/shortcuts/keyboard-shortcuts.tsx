@@ -4,6 +4,7 @@ import { navGroupsFor, navItemVisible } from "@/components/layout/nav";
 import { useAuth } from "@/context/auth";
 import { useRole } from "@/context/role";
 import { useWorkspace } from "@/context/workspace";
+import { useNavFlags } from "@/hooks/use-nav-flags";
 import { comboOf, isMac, isTyping, isVisible, pickerOpen, scope, topDialog } from "@/lib/shortcuts";
 import { CommandPalette } from "./command-palette";
 import {
@@ -78,6 +79,7 @@ export function KeyboardShortcuts() {
   const { hasPerm } = useAuth();
   const { canAll } = useRole();
   const { isB2B } = useWorkspace();
+  const flags = useNavFlags();
   const [palette, setPalette] = useState(false);
   const [help, setHelp] = useState(false);
   const [actions, setActions] = useState<PageAction[]>([]);
@@ -88,8 +90,8 @@ export function KeyboardShortcuts() {
     () =>
       navGroupsFor(isB2B)
         .flatMap((g) => g.items)
-        .filter((item) => navItemVisible(item, canAll, hasPerm)),
-    [canAll, hasPerm, isB2B],
+        .filter((item) => navItemVisible(item, canAll, hasPerm, flags)),
+    [canAll, hasPerm, isB2B, flags],
   );
 
   const pickRow = useCallback((next: HTMLTableRowElement | null) => {

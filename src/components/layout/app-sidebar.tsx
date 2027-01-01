@@ -21,6 +21,7 @@ import {
 import { useAuth } from "@/context/auth";
 import { useRole } from "@/context/role";
 import { useWorkspace } from "@/context/workspace";
+import { useNavFlags } from "@/hooks/use-nav-flags";
 import { cn } from "@/lib/utils";
 import { useTaskBadge } from "@/hooks/use-tasks";
 import { navGroupsFor, navItemVisible, type NavItem } from "./nav";
@@ -40,7 +41,8 @@ export function AppSidebar({ open, onClose }: { open: boolean; onClose: () => vo
   }, [collapsed]);
 
   // Links follow the user's rights.
-  const visible = (item: NavItem) => navItemVisible(item, canAll, hasPerm);
+  const flags = useNavFlags();
+  const visible = (item: NavItem) => navItemVisible(item, canAll, hasPerm, flags);
   const groups = navGroupsFor(isB2B)
     .map((group) => ({ ...group, items: group.items.filter(visible) }))
     .filter((group) => group.items.length > 0);

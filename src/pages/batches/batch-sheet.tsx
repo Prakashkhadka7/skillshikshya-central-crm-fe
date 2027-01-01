@@ -43,6 +43,7 @@ import type {
   CourseBatch,
   SheetPaidStatus,
 } from "@/types";
+import type { BatchRefundRow } from "@/types/refunds";
 
 const STATUS_STYLE: Record<SheetPaidStatus, { pill: string; bar: string }> = {
   full: { pill: "border-emerald-200 bg-emerald-50 text-emerald-700", bar: "bg-emerald-500" },
@@ -85,7 +86,7 @@ const GROUP_TITLE: Record<BatchSection, string> = {
 };
 
 /** The order of the tables when /students/ doesn't say (it sends `sections`). */
-const DEFAULT_SECTIONS: BatchSection[] = ["students", "jrp", "repeat", "otj"];
+const DEFAULT_SECTIONS: BatchSection[] = ["students", "jrp", "repeat", "otj", "refund"];
 
 /**
  * The table a seated row belongs in: its one `section`. Moved in is a tag on
@@ -154,6 +155,11 @@ export function BatchSheet({ batch }: { batch: CourseBatch }) {
   const money = !!sheet?.sees_money;
   const shifts = (batch.shifts?.length ?? 0) > 1;
   const studentsQ = useBatchStudents(batch.id);
+  // Open refund cases, by enrollment: a "Refund requested" badge on those rows.
+  const refundOpen = useMemo(
+    () => new Map((studentsQ.data?.refund_open ?? []).map((c) => [c.enrollment, c])),
+    [studentsQ.data],
+  );
   const info = useMemo<InfoMap>(() => {
     const map: InfoMap = new Map();
     for (const r of [...(studentsQ.data?.seated ?? []), ...(studentsQ.data?.paused ?? [])]) {
@@ -217,10 +223,21 @@ export function BatchSheet({ batch }: { batch: CourseBatch }) {
     status === "all" && !owing
       ? allWaiting.filter((w) => !wanted || [w.name, w.phone].some((v) => v?.toLowerCase().includes(wanted)))
       : [];
+  // The Refund table lists the batch's approved refund cases (students who
+  // left the batch too), so seated refund rows show there, not as sheet rows.
+  const refunded =
+    status === "all" && !owing
+      ? (studentsQ.data?.refunded ?? []).filter(
+          (c) => !wanted || [c.name, c.phone, c.student_id, c.reference].some((v) => v?.toLowerCase().includes(wanted)),
+        )
+      : [];
+  groups.refund = [];
   // In the server's order; a section the page doesn't know yet goes last.
   const order = [...(studentsQ.data?.sections ?? DEFAULT_SECTIONS)];
   for (const g of Object.keys(groups) as BatchSection[]) if (!order.includes(g)) order.push(g);
-  const shownGroups = order.filter((g) => groups[g]?.length > 0 || (g === "jrp" && waiting.length > 0));
+  const shownGroups = order.filter(
+    (g) => groups[g]?.length > 0 || (g === "jrp" && waiting.length > 0) || (g === "refund" && refunded.length > 0),
+  );
   const titled = shownGroups.length > 1 || (shownGroups.length === 1 && shownGroups[0] !== "students");
   const paused = sheet.paused.filter(keep);
   const changedCourse = studentsQ.data?.changed_course ?? [];
@@ -255,6 +272,17 @@ export function BatchSheet({ batch }: { batch: CourseBatch }) {
       rows.push(...groups[g].map(line));
       if (g === "jrp" && waiting.length > 0) {
         rows.push([], ["JRP · not enrolled yet"], ...waiting.map((w, i) => [i + 1, w.name, w.phone, ""]));
+      }
+      if (g === "refund") {
+        rows.push(
+          ["S.N", "Name", "Phone", "Student ID", "Case", ...(money ? ["Asked", "Refunded"] : []), "Reason", "Decision reason", "Decided by", "Decided on", "Left the batch"],
+          ...refunded.map((c, i) => [
+            i + 1, c.name, c.phone, c.student_id, c.reference,
+            ...(money ? [Number(c.requested_amount), Number(c.approved_amount ?? 0)] : []),
+            c.reason, c.decision_reason, c.decided_by_name, c.decided_at ? formatDate(c.decided_at) : "",
+            c.still_seated ? "" : "Yes",
+          ]),
+        );
       }
     });
     saveCsv(rows, `${batch.course_name ?? "Batch"} - ${label}.csv`);
@@ -340,7 +368,10 @@ export function BatchSheet({ batch }: { batch: CourseBatch }) {
         <section key={g} className="space-y-2">
           {titled && (
             <h3 className="text-sm font-semibold">
-              {GROUP_TITLE[g]} <span className="text-muted-foreground font-normal">({groups[g].length})</span>
+              {GROUP_TITLE[g]}{" "}
+              <span className="text-muted-foreground font-normal">
+                ({g === "refund" ? refunded.length : groups[g].length})
+              </span>
               {g === "jrp" && waiting.length > 0 && (
                 <span className="text-muted-foreground font-normal"> · {waiting.length} not enrolled yet</span>
               )}
@@ -356,8 +387,10 @@ export function BatchSheet({ batch }: { batch: CourseBatch }) {
               onCall={setCalling}
               ticks={tick}
               totals={g !== "otj"}
+              refundOpen={refundOpen}
             />
           )}
+          {g === "refund" && refunded.length > 0 && <RefundTable rows={refunded} money={money} />}
           {g === "jrp" && waiting.length > 0 && (
             <JrpWaitingTable
               rows={waiting}
@@ -380,6 +413,7 @@ export function BatchSheet({ batch }: { batch: CourseBatch }) {
             shifts={shifts}
             onCall={setCalling}
             ticks={tick}
+            refundOpen={refundOpen}
           />
         </section>
       )}
@@ -583,6 +617,83 @@ function JrpWaitingTable({
   );
 }
 
+/**
+ * The batch's approved refund cases, students who left the batch included.
+ * Each row opens its case.
+ */
+function RefundTable({ rows, money }: { rows: BatchRefundRow[]; money: boolean }) {
+  const th = "bg-muted/70 text-muted-foreground px-3 py-2.5 text-left text-xs font-semibold whitespace-nowrap";
+  const td = "px-3 py-2.5 align-top";
+  return (
+    <div className="bg-card overflow-x-auto rounded-xl border">
+      <table className="w-full min-w-[56rem] border-collapse text-sm">
+        <thead>
+          <tr className="border-b">
+            <th className={cn(th, "w-10 text-center")}>S.N</th>
+            <th className={th}>Name</th>
+            <th className={th}>Phone</th>
+            {money && (
+              <>
+                <th className={cn(th, "text-right")}>Asked</th>
+                <th className={cn(th, "text-right")}>Refunded</th>
+              </>
+            )}
+            <th className={cn(th, "min-w-[12rem]")}>Reason</th>
+            <th className={cn(th, "min-w-[12rem]")}>Decision reason</th>
+            <th className={th}>Decided</th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((c, i) => (
+            <tr key={c.case} className="hover:bg-muted/40 border-b last:border-b-0">
+              <td className={cn(td, "text-muted-foreground text-center")}>{i + 1}</td>
+              <td className={cn(td, "min-w-[11rem]")}>
+                <Link to={`/refunds/${c.case}`} className="font-medium hover:underline">
+                  {c.name}
+                </Link>
+                <div className="text-muted-foreground mt-0.5 flex flex-wrap items-center gap-1 text-xs">
+                  {c.student_id && <span className="font-mono">{c.student_id}</span>}
+                  <span className="font-mono">{c.reference}</span>
+                  {!c.still_seated && <Badge variant="secondary">Left the batch</Badge>}
+                </div>
+              </td>
+              <td className={cn(td, "whitespace-nowrap")}>
+                {c.phone ? (
+                  <a href={telHref(c.phone)} className="hover:underline">
+                    {formatPhone(c.phone)}
+                  </a>
+                ) : (
+                  "—"
+                )}
+              </td>
+              {money && (
+                <>
+                  <td className={cn(td, "text-right")}>{npr(c.requested_amount)}</td>
+                  <td className={cn(td, "text-right font-medium")}>{npr(c.approved_amount)}</td>
+                </>
+              )}
+              <td className={cn(td, "max-w-[18rem]")}>
+                <p className="line-clamp-2" title={c.reason}>
+                  {c.reason || "—"}
+                </p>
+              </td>
+              <td className={cn(td, "max-w-[18rem]")}>
+                <p className="line-clamp-2" title={c.decision_reason}>
+                  {c.decision_reason || "—"}
+                </p>
+              </td>
+              <td className={cn(td, "text-muted-foreground whitespace-nowrap")}>
+                {c.decided_at ? formatDate(c.decided_at) : "—"}
+                {c.decided_by_name && <div className="text-xs">by {c.decided_by_name}</div>}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
 /** One figure in the summary strip: "Paid NPR 30,000". */
 function Figure({ label, value, tone }: { label: string; value: string; tone?: "due" }) {
   return (
@@ -612,6 +723,7 @@ function SheetTable({
   onCall,
   ticks,
   totals = false,
+  refundOpen,
 }: {
   rows: BatchSheetRow[];
   info: InfoMap;
@@ -623,6 +735,8 @@ function SheetTable({
   /** Row checkboxes for the bulk bar (by enrollment); the header box ticks this section. */
   ticks?: Ticks<number>;
   totals?: boolean;
+  /** Open refund cases by enrollment. */
+  refundOpen?: Map<number, BatchRefundRow>;
 }) {
   if (rows.length === 0) {
     return (
@@ -703,6 +817,11 @@ function SheetTable({
                     </Link>
                   )}
                   {!isRepeat && it?.moved_in && r.money_batch_name && <span>Fee on {r.money_batch_name}</span>}
+                  {refundOpen?.get(r.enrollment) && (
+                    <Link to={`/refunds/${refundOpen.get(r.enrollment)!.case}`} title={refundOpen.get(r.enrollment)!.reference}>
+                      <Badge variant="warning">Refund requested</Badge>
+                    </Link>
+                  )}
                 </div>
               </td>
               <td className={cn(td, "whitespace-nowrap")}>

@@ -274,6 +274,9 @@ export type ApiCallDirection = "inbound" | "outbound" | "whatsapp";
 export interface ApiLeadCall {
   id: number;
   lead: number;
+  /** A call logged on a refund case: its id, and who was called. */
+  refund_case?: number | null;
+  contact?: "student" | "parent" | "other";
   call_timestamp: string;
   direction: ApiCallDirection;
   /** The name of who made the call (the backend requires it). */
@@ -869,7 +872,82 @@ export interface ApiPayment {
   voided_at?: string | null;
   /** Number of the payment's active receipt; null when it has none (e.g. it was cancelled). */
   receipt_number?: string | null;
+  /** The edit waiting for approval on this payment, if any. */
+  pending_change?: ApiPaymentPendingChange | null;
+  /** How many edits were applied to it. */
+  edit_count?: number;
   created_at?: string;
+}
+
+/** The fields of a payment that can be edited. */
+export interface ApiPaymentEditFields {
+  amount?: string;
+  payment_date?: string;
+  account?: number;
+  account_name?: string;
+  transaction_reference?: string | null;
+  notes?: string | null;
+}
+
+/** The edit waiting on a payment (on the payment rows). */
+export interface ApiPaymentPendingChange {
+  id: number;
+  after: ApiPaymentEditFields;
+  /** Ready-made lines, e.g. "Amount: NPR 5,000 → NPR 7,000". */
+  summary: string[];
+  reason: string;
+  requested_by: number | null;
+  requested_by_name: string | null;
+  created_at: string;
+}
+
+/** POST …/payments/{id}/edit/: only the fields that change, plus the reason. */
+export type ApiPaymentEditBody = Omit<ApiPaymentEditFields, "account_name"> & { reason: string };
+
+export type ApiPaymentChangeStatus = "pending" | "approved" | "rejected" | "cancelled";
+
+/** One edit of a payment, applied or asked for — GET /api/payment-changes/. */
+export interface ApiPaymentChange {
+  id: number;
+  payment: number;
+  enrollment: number;
+  lead: number;
+  lead_name: string;
+  course_name: string | null;
+  payment_amount: string;
+  payment_status: ApiPaymentStatus;
+  before: ApiPaymentEditFields;
+  after: ApiPaymentEditFields;
+  summary: string[];
+  reason: string;
+  status: ApiPaymentChangeStatus;
+  status_display: string;
+  requested_by: number | null;
+  requested_by_name: string | null;
+  decided_by: number | null;
+  decided_by_name: string | null;
+  decided_at: string | null;
+  reject_reason: string;
+  created_at: string;
+  can_decide: boolean;
+  can_cancel: boolean;
+}
+
+/** The reply to an edit: 200 applied, 202 waiting for approval. */
+export interface ApiPaymentEditResult {
+  applied: boolean;
+  change: ApiPaymentChange;
+  payment: ApiPayment;
+}
+
+export interface PaymentChangeListParams {
+  status?: ApiPaymentChangeStatus;
+  lead?: number;
+  enrollment?: number;
+  payment?: number;
+  mine?: boolean;
+  page?: number;
+  page_size?: number;
 }
 
 /** The money entries that can be added by hand. */
@@ -909,6 +987,7 @@ export type ApiHistoryAction =
   | "void_payment"
   | "delete_payment"
   | "change_account"
+  | "edit_payment"
   | "cancel_invoice"
   | "change_due_dates"
   | "give_licence"
@@ -1080,6 +1159,8 @@ export interface ApiPaymentListRow {
   received_by?: number | null;
   received_by_name?: string;
   receipt_number?: string | null;
+  pending_change?: ApiPaymentPendingChange | null;
+  edit_count?: number;
 }
 
 /* ---------------------------------------------------------------- students */
@@ -1492,6 +1573,28 @@ export interface ApiLeadSheetRow {
   enrollment_status: string;
   columns: [string, string][];
   imported_at: string;
+  /** The last change from the Ledger's Edit; null for rows never edited. */
+  edited_by?: number | null;
+  edited_by_name?: string | null;
+  edited_at?: string | null;
+  /** Every change, oldest first: each field maps to [old, new]. */
+  edits?: ApiLeadSheetRowEdit[];
+}
+
+export interface ApiLeadSheetRowEdit {
+  at: string;
+  by: number | null;
+  by_name: string | null;
+  changes: Partial<Record<"course_name" | "call_status" | "enrollment_status" | "remarks", [string, string]>>;
+}
+
+/** PATCH a sheet row: only what changes. `remarks` is the row's Remarks column. */
+export interface ApiLeadSheetRowBody {
+  course_name?: string;
+  call_status?: string;
+  /** "Enrolled", "Not Enrolled" or "". Enrolled lets them repeat a batch for free. */
+  enrollment_status?: string;
+  remarks?: string;
 }
 
 /** A lead on Ledger, with its newest sheet row. */

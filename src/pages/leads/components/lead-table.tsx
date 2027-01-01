@@ -464,7 +464,7 @@ function AsideRow({
   );
 }
 
-/** Leads with Call, WhatsApp, Log call and Convert or Payment on every row. A click opens the side panel. */
+/** Leads with Call, WhatsApp and Log call icons, and Convert or Payment, on every row. A click opens the side panel. */
 export function LeadTable({
   leads,
   search,
@@ -731,14 +731,17 @@ export function LeadTable({
                         icon: <MessageCircle />,
                         href: whatsappHref(phone),
                         external: true,
-                        inline: "medium",
+                        inline: "always",
                         iconOnly: true,
                       },
+                      // Log call sits with Call and WhatsApp as an icon at every width.
                       can.logActivity && {
                         key: "log",
                         label: "Log call",
                         icon: <PhoneCall />,
                         onSelect: () => onAction("log_call", lead.id),
+                        inline: "always",
+                        iconOnly: true,
                         shortcut: "C",
                       },
                       lead.isConverted

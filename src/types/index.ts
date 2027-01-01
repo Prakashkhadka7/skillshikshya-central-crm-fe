@@ -1,4 +1,5 @@
 import type { BatchMentorTotals, MentorPayment } from "./mentor-payments";
+import type { BatchRefundRow } from "./refunds";
 
 export interface Paginated<T> {
   count: number;
@@ -414,6 +415,10 @@ export interface BatchStudents {
   seated: BatchStudentRow[];
   /** Shown under JRP students as "Not enrolled yet"; not counted in the seats. */
   jrp_waiting?: BatchJrpWaitingRow[];
+  /** The batch's approved refund cases, students who left the batch included: the Refund table. */
+  refunded?: BatchRefundRow[];
+  /** The batch's open refund cases: a "Refund requested" badge on those rows. */
+  refund_open?: BatchRefundRow[];
   paused: BatchStudentRow[];
   /** Students who moved from this batch to another one. */
   moved_out?: BatchStudentRow[];

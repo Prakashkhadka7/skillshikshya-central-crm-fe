@@ -200,7 +200,16 @@ function CallHistory({
         <tbody>
           {calls.map((c) => (
             <tr key={c.id} className="border-b last:border-0">
-              <td className="py-2.5 pr-3 whitespace-nowrap">{formatDateTime(c.at)}</td>
+              <td className="py-2.5 pr-3 whitespace-nowrap">
+                {formatDateTime(c.at)}
+                {c.refundCaseId != null && (
+                  <Link to={`/refunds/${c.refundCaseId}`} className="ml-1.5 align-middle">
+                    <Badge variant="warning">
+                      Refund case{c.refundContact && c.refundContact !== "student" ? ` · ${c.refundContact}` : ""}
+                    </Badge>
+                  </Link>
+                )}
+              </td>
               <td className="py-2.5 pr-3 capitalize">{c.direction ?? "—"}</td>
               <td className="py-2.5 pr-3 whitespace-nowrap">{c.performedBy}</td>
               <td className="py-2.5 pr-3 whitespace-nowrap">{formatDuration(c.durationSeconds)}</td>
